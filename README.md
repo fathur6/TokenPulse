@@ -1,4 +1,4 @@
-# Frontier Model Token Dashboard
+# TokenPulse
 
 Tray app for **macOS and Windows** that tracks frontier-model spend in one place:
 DeepSeek and MiniMax balances, the ChatGPT Plus quota with its tokenomics, and
@@ -7,6 +7,11 @@ how many tokens your local tools actually processed.
 macOS is Swift/SwiftUI (`opencode-widget/`); Windows is Tauri 2 (`windows/`). Both
 read the same provider endpoints and keep the same SQLite ledger schema, so
 history is portable between them.
+
+For macOS upgrades from earlier builds, quit the old widget, place
+`TokenPulse.app` in Applications and remove the old `OpencodeWidgetApp.app`
+from Applications. If you set up the optional LaunchAgent, run
+`opencode-widget/install-launch-agent.sh` again to refresh the login path.
 
 ## Screenshots
 

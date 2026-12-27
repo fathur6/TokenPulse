@@ -64,7 +64,7 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         scroll = NSScrollView()
         super.init()
 
-        dashboard.title = "Frontier Model Token Dashboard"
+        dashboard.title = "TokenPulse"
         dashboard.isOpaque = false
         dashboard.backgroundColor = .clear
         dashboard.hasShadow = true
@@ -130,7 +130,7 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         let host: NSView
         switch content {
         case .settings:
-            panel.title = "Frontier Model Token Dashboard Settings"
+            panel.title = "TokenPulse Settings"
             let settingsHost = NSHostingView(rootView: makeSettings())
             settingsHost.sizingOptions = []
             host = settingsHost

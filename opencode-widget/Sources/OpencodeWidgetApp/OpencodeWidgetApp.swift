@@ -145,7 +145,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Every balance card is hidden but the menu must stay reachable.
             let fallback = NSImage(
                 systemSymbolName: "chart.line.uptrend.xyaxis",
-                accessibilityDescription: "Frontier Model Token Dashboard"
+                accessibilityDescription: "TokenPulse"
             )
             fallback?.isTemplate = true
             statusItem.button?.image = fallback

@@ -34,8 +34,8 @@ xcodebuild \
   build >/dev/null
 
 mkdir -p "$PAYLOAD"
-ditto "$DERIVED_DATA/Build/Products/Release/OpencodeWidgetApp.app" "$PAYLOAD/OpencodeWidgetApp.app"
-APP="$PAYLOAD/OpencodeWidgetApp.app"
+ditto "$DERIVED_DATA/Build/Products/Release/OpencodeWidgetApp.app" "$PAYLOAD/TokenPulse.app"
+APP="$PAYLOAD/TokenPulse.app"
 
 find "$APP" -name '._*' -type f -delete
 find "$APP" -name '.DS_Store' -type f -delete
@@ -51,7 +51,7 @@ if [ "$ACTUAL_VERSION" != "$VERSION" ] || [ "$ACTUAL_BUILD" != "$BUILD" ]; then
   exit 1
 fi
 
-STAGED_ZIP="$STAGE/OpencodeWidget-$VERSION.zip"
+STAGED_ZIP="$STAGE/TokenPulse-$VERSION.zip"
 # --norsrc / --noextattr keep the archive free of resource forks and xattrs.
 ditto -c -k --keepParent --norsrc --noextattr "$APP" "$STAGED_ZIP"
 
@@ -66,13 +66,13 @@ fi
 VERIFY_DIR="$STAGE/verify"
 mkdir -p "$VERIFY_DIR"
 ditto -x -k "$STAGED_ZIP" "$VERIFY_DIR"
-codesign --verify --deep --strict "$VERIFY_DIR/OpencodeWidgetApp.app"
-/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$VERIFY_DIR/OpencodeWidgetApp.app/Contents/Info.plist" | grep -Fx "$BUILD" >/dev/null
+codesign --verify --deep --strict "$VERIFY_DIR/TokenPulse.app"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$VERIFY_DIR/TokenPulse.app/Contents/Info.plist" | grep -Fx "$BUILD" >/dev/null
 
 mkdir -p build
-OUTPUT="build/OpencodeWidget-$VERSION.zip"
+OUTPUT="build/TokenPulse-$VERSION.zip"
 if [ -e "$OUTPUT" ]; then
-  OUTPUT="build/OpencodeWidget-$VERSION-$(date +%Y%m%d%H%M%S).zip"
+  OUTPUT="build/TokenPulse-$VERSION-$(date +%Y%m%d%H%M%S).zip"
 fi
 cp "$STAGED_ZIP" "$OUTPUT"
 

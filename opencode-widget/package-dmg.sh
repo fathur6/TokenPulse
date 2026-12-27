@@ -28,8 +28,8 @@ xcodebuild \
 
 APP="$DERIVED_DATA/Build/Products/Release/OpencodeWidgetApp.app"
 mkdir -p "$DMG_ROOT"
-ditto "$APP" "$DMG_ROOT/OpencodeWidgetApp.app"
-STAGED_APP="$DMG_ROOT/OpencodeWidgetApp.app"
+ditto "$APP" "$DMG_ROOT/TokenPulse.app"
+STAGED_APP="$DMG_ROOT/TokenPulse.app"
 
 # Zipping or syncing the bundle stamps AppleDouble "._*" siblings and folder-sync
 # attributes. codesign rejects both ("file added", "detritus not allowed"), and a
@@ -50,9 +50,9 @@ if [ "$ACTUAL_VERSION" != "$VERSION" ] || [ "$ACTUAL_BUILD" != "$BUILD" ]; then
 fi
 
 ln -s /Applications "$DMG_ROOT/Applications"
-STAGED_DMG="$STAGE/OpencodeWidget-$VERSION.dmg"
+STAGED_DMG="$STAGE/TokenPulse-$VERSION.dmg"
 hdiutil create \
-  -volname "OpencodeWidgetApp" \
+  -volname "TokenPulse" \
   -srcfolder "$DMG_ROOT" \
   -ov \
   -format UDZO \
@@ -64,15 +64,15 @@ MOUNT="$(mktemp -d "${TMPDIR:-/tmp}/opencode-widget-mount.XXXXXX")"
 cleanup_mount() { hdiutil detach "$MOUNT" -quiet || true; rm -rf "$MOUNT"; }
 trap 'cleanup_mount; rm -rf "$STAGE"' EXIT
 hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "$STAGED_DMG" >/dev/null
-codesign --verify --deep --strict "$MOUNT/OpencodeWidgetApp.app"
+codesign --verify --deep --strict "$MOUNT/TokenPulse.app"
 cleanup_mount
 trap 'rm -rf "$STAGE"' EXIT
 
 # Never overwrite an existing published artifact.
 mkdir -p build
-OUTPUT="build/OpencodeWidget-$VERSION.dmg"
+OUTPUT="build/TokenPulse-$VERSION.dmg"
 if [ -e "$OUTPUT" ]; then
-  OUTPUT="build/OpencodeWidget-$VERSION-$(date +%Y%m%d%H%M%S).dmg"
+  OUTPUT="build/TokenPulse-$VERSION-$(date +%Y%m%d%H%M%S).dmg"
 fi
 cp "$STAGED_DMG" "$OUTPUT"
 

@@ -21,8 +21,8 @@ targets:
       path: OpencodeWidgetApp/Info.plist
       properties:
         CFBundleIconFile: AppIcon
-        CFBundleDisplayName: Frontier Model Token Dashboard
-        CFBundleName: Frontier Model Token Dashboard
+        CFBundleDisplayName: TokenPulse
+        CFBundleName: TokenPulse
         LSUIElement: true
         CFBundleShortVersionString: "1.5.19"
         CFBundleVersion: "27"

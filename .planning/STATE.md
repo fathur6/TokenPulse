@@ -137,6 +137,7 @@ None yet. (Linear drift resolved 2026-12-10 — see Session Continuity.)
 | 261201-mmx | Selectable MiniMax figures (API Credit / Token Plan / Both) in Settings — shipped v1.5.11 (19) | 2026-12-01 | Complete |
 | 261201-cred | Settings reports the real credential source, MiniMax dual-endpoint validation, two-second launch guard — shipped v1.5.12 (20) | 2026-12-01 | Complete |
 | 261210-tok | Tokenomics panel (WCE / WTC / CQP / QWR) with USD at 500 credits = $20 — DAF-74, commit 7a386c9, unreleased | 2026-12-10 | Complete |
+| 261227-f9a | Rename the GitHub repository and macOS app to TokenPulse | 2026-12-27 | Complete |
 
 ## Session Continuity
 

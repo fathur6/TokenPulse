@@ -12,7 +12,7 @@
     <array>
         <string>/usr/bin/open</string>
         <string>-a</string>
-        <string>/Applications/OpencodeWidgetApp.app</string>
+        <string>/Applications/TokenPulse.app</string>
     </array>
     <key>RunAtLoad</key>
     <true/>

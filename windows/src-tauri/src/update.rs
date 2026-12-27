@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::ledger;
 
 const MANIFEST_URL: &str =
-    "https://raw.githubusercontent.com/fathur6/frontier-model-token-dashboard/main/version.json";
+    "https://raw.githubusercontent.com/fathur6/TokenPulse/main/version.json";
 const INTERVAL_SECONDS: i64 = 24 * 3_600;
 
 /// Bumped alongside the crate version; the manifest compares marketing version
