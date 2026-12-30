@@ -378,11 +378,12 @@ public final class QuotaLedger {
     private func projectUsage(preserveLegacy: Bool) throws {
         struct Key: Hashable { let hour: String; let provider: LocalUsageProvider }
         struct Total { var tokens = 0; var cost: Double? = 0 }
+        let hourFormatter = ISO8601DateFormatter()
         var observations: [LocalUsageObservation] = []
         try usageRead("SELECT source,id,provider,session_id,request_id,hour,tokens,cost FROM usage_observations") { stmt in
             guard let source = LocalUsageSource(rawValue: sqliteText(stmt, index: 0) ?? ""),
                   let provider = LocalUsageProvider(rawValue: sqliteText(stmt, index: 2) ?? ""),
-                  let hour = isoFromString(sqliteText(stmt, index: 5) ?? "") else { throw UsageWriteFailure.invalid }
+                  let hour = hourFormatter.date(from: sqliteText(stmt, index: 5) ?? "") else { throw UsageWriteFailure.invalid }
             observations.append(LocalUsageObservation(source: source, id: sqliteText(stmt, index: 1) ?? "", provider: provider,
                 sessionID: sqliteText(stmt, index: 3) ?? "", requestID: sqliteText(stmt, index: 4) ?? "", hour: hour,
                 tokens: Int(sqlite3_column_int64(stmt, 6)),
@@ -390,7 +391,7 @@ public final class QuotaLedger {
         }
         var totals: [Key: Total] = [:]
         for observation in LocalUsageSnapshot.deduplicated(observations) {
-            let key = Key(hour: iso(observation.hour), provider: observation.provider)
+            let key = Key(hour: hourFormatter.string(from: observation.hour), provider: observation.provider)
             var total = totals[key] ?? Total()
             let (tokens, overflow) = total.tokens.addingReportingOverflow(observation.tokens)
             guard !overflow else { throw UsageWriteFailure.invalid }
