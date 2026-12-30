@@ -4,6 +4,18 @@ import XCTest
 
 @MainActor
 final class MenuContentTests: XCTestCase {
+    func testQuotaRefreshFollowsEarliestFutureReset() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fiveHourReset = now.addingTimeInterval(60)
+        let weeklyReset = now.addingTimeInterval(120)
+        let quota = OpenAIQuota(resetDate: weeklyReset, fiveHourResetDate: fiveHourReset)
+
+        XCTAssertEqual(AppDelegate.nextQuotaRefreshDate(for: quota, now: now), fiveHourReset.addingTimeInterval(5))
+        XCTAssertEqual(AppDelegate.nextQuotaRefreshDate(for: quota, now: fiveHourReset.addingTimeInterval(5)), weeklyReset.addingTimeInterval(5))
+        XCTAssertNil(AppDelegate.nextQuotaRefreshDate(for: quota, now: weeklyReset.addingTimeInterval(5)))
+        XCTAssertNil(AppDelegate.nextQuotaRefreshDate(for: nil, now: now))
+    }
+
     func testDualRowsAreIndependentAndFiveHourComesFirst() {
         let weekReset = Date(timeIntervalSince1970: 1_800_000_000)
         let fiveReset = weekReset.addingTimeInterval(-100_000)

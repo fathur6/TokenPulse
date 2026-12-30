@@ -78,7 +78,10 @@ private enum ProviderPresentationContext {
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
-    var refreshTimer: Timer?
+    private var refreshTimer: Timer?
+    private var quotaResetTimer: Timer?
+    private var wakeObserver: NSObjectProtocol?
+    private var refreshMaintenanceInProgress = false
     private var panels: DashboardPanels?
     private var defaultsObserver: NSObjectProtocol?
     private var isPrimaryInstance = true
@@ -117,12 +120,49 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        refreshData()
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 900, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.refreshData()
-            }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshData() }
         }
+
+        refreshData()
+        let timer = Timer(timeInterval: 900, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshData() }
+        }
+        refreshTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        refreshTimer?.invalidate()
+        quotaResetTimer?.invalidate()
+        if let wakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+        }
+        if let defaultsObserver {
+            NotificationCenter.default.removeObserver(defaultsObserver)
+        }
+    }
+
+    static func nextQuotaRefreshDate(for quota: OpenAIQuota?, now: Date) -> Date? {
+        [quota?.fiveHourResetDate, quota?.resetDate]
+            .compactMap { $0 }
+            .map { $0.addingTimeInterval(5) }
+            .filter { $0 > now }
+            .min()
+    }
+
+    private func scheduleQuotaRefresh(for quota: OpenAIQuota?) {
+        quotaResetTimer?.invalidate()
+        quotaResetTimer = nil
+        guard let fireDate = Self.nextQuotaRefreshDate(for: quota, now: Date()) else { return }
+
+        let timer = Timer(fire: fireDate, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshData() }
+        }
+        quotaResetTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     private func loadIcon(_ name: String) -> NSImage? {
@@ -226,12 +266,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             let cache = await DataFetcher.refreshAll()
             let usage = await Task.detached { LocalUsageReader().fetch() }.value
             QuotaLedgerService.shared.recordRefresh(cache: cache, usage: usage)
-            await QuotaLedgerService.shared.runMonthlyReportIfDue()
             let seeded = QuotaLedgerService.shared.seededCache(from: cache)
             DataStore.save(cache: seeded)
             updateMenuState(with: seeded)
             updateStatusIcon()
-            await UpdateService.shared.publishAvailability()
+            scheduleQuotaRefresh(for: seeded.openAIQuota)
+            panels?.relayout()
+            runRefreshMaintenance()
+        }
+    }
+
+    private func runRefreshMaintenance() {
+        guard !refreshMaintenanceInProgress else { return }
+        refreshMaintenanceInProgress = true
+        Task {
+            defer { refreshMaintenanceInProgress = false }
+            async let report: Void = QuotaLedgerService.shared.runMonthlyReportIfDue()
+            async let update: Void = UpdateService.shared.publishAvailability()
+            _ = await (report, update)
             panels?.relayout()
         }
     }
