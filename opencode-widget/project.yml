@@ -24,12 +24,12 @@ targets:
         CFBundleDisplayName: TokenPulse
         CFBundleName: TokenPulse
         LSUIElement: true
-        CFBundleShortVersionString: "1.5.21"
-        CFBundleVersion: "29"
+        CFBundleShortVersionString: "1.5.22"
+        CFBundleVersion: "30"
     entitlements:
       path: OpencodeWidgetApp/Entitlements.plist
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.opencode.widget.app
       CODE_SIGN_STYLE: Automatic
-      MARKETING_VERSION: "1.5.21"
-      CURRENT_PROJECT_VERSION: "29"
+      MARKETING_VERSION: "1.5.22"
+      CURRENT_PROJECT_VERSION: "30"

@@ -4,9 +4,8 @@ Tray app for **macOS and Windows** that tracks frontier-model spend in one place
 DeepSeek and MiniMax balances, the ChatGPT Plus quota with its tokenomics, and
 how many tokens your local tools actually processed.
 
-macOS is Swift/SwiftUI (`opencode-widget/`); Windows is Tauri 2 (`windows/`). Both
-read the same provider endpoints and keep the same SQLite ledger schema, so
-history is portable between them.
+macOS is Swift/SwiftUI (`opencode-widget/`); Windows is Tauri 2 (`windows/`).
+KilangAPI monitoring is available in the macOS app.
 
 For macOS upgrades from earlier builds, quit the old widget, place
 `TokenPulse.app` in Applications and remove the old `OpencodeWidgetApp.app`
@@ -14,6 +13,16 @@ from Applications. If you set up the optional LaunchAgent, run
 `opencode-widget/install-launch-agent.sh` again to refresh the login path.
 
 ## Screenshots
+
+### macOS — KilangAPI on the Quota and Usage charts
+
+![TokenPulse macOS charts showing KilangAPI in orange alongside DeepSeek and OpenAI](docs/images/macos-kilangapi-charts.png)
+
+*Rendered in TokenPulse with example data.*
+
+### KilangAPI buyer catalog
+
+[![Model cards in the KilangAPI buyer catalog](docs/images/kilangapi-catalog.png)](https://api.kilangapi.com/catalog)
 
 ### Windows — Tokenomics
 
@@ -55,6 +64,19 @@ Tokens processed this week, active hours, average and peak, split by source —
 **OpenCode, Codex and Hermes** — de-duplicated so a mirrored session is counted
 once. A 720-hour ledger feeds a 168-hour chart you can pan a day at a time and
 hover for that hour's values.
+
+### KilangAPI on macOS
+
+Open **Settings → Providers → KilangAPI → Configure**, paste a buyer API key, and
+choose **Validate & Save**. TokenPulse checks the key against KilangAPI and stores
+it in macOS Keychain. Turn **Monitor KilangAPI** off to pause quota polling and
+hide its card and chart series.
+
+- **Quota and spend** come from a bearer-authenticated `GET https://api.kilangapi.com/v1/quota` on the normal refresh cycle. TokenPulse reads effective available credits, key spend, and any reported spend cap or expiry. The card uses MYR at 10,000 credits per RM1. Recent quota samples are kept locally per configured key, and the last successful sample remains available during a failed refresh.
+- **Usage** is measured from input-token records in supported local OpenCode, Codex and Hermes histories. TokenPulse identifies KilangAPI from the configured provider identifier or the `api.kilangapi.com` endpoint, reconciles duplicate records, and stores hourly totals in SQLite. Calls outside supported local histories can contribute to key spend while being absent from the Usage chart.
+- **Charts** show KilangAPI in orange in the menu and expanded window. Usage has an orange token scale for the KilangAPI series. Quota shares DeepSeek’s dollar-labelled scale by face value, with RM10 of KilangAPI credit plotted at the $10 level. OpenAI quota uses its percentage projection. An isolated observation appears as a short dash.
+
+See the [KilangAPI quota guide](https://kilangapi.com/guides/coding-tools/#quota).
 
 ### Month-end report
 The last completed month is archived as CSV and emailed when SMTP is configured.
