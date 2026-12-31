@@ -28,6 +28,8 @@ struct DataFetcherProviderSetupValidator: ProviderSetupValidator {
                 return true
             }
             return await DataFetcher.fetchMiniMaxUsage(apiKey: candidate, session: session) != nil
+        case .kilangAPI:
+            return await KilangAPIQuota.fetch(key: candidate, session: session) != nil
         case .openAI:
             return false
         }
@@ -125,7 +127,7 @@ final class ProviderSetupCoordinator {
     /// then OpenCode's shared auth file — so Settings never claims "Not configured"
     /// for a provider whose data is arriving in the menu bar.
     func loadStoredStatuses() async {
-        for provider in [ProviderID.deepseek, .minimax] {
+        for provider in ProviderID.allCases where ProviderCredentialIdentity.account(for: provider) != nil {
             // A save or removal already in flight owns the status for this row.
             guard setupStatuses[provider] != .validating else { continue }
             if let resolved = await resolver.resolveWithOrigin(provider) {
@@ -169,7 +171,7 @@ final class ProviderSetupCoordinator {
     }
 
     func save(candidate: String, for provider: ProviderID) async {
-        guard provider == .deepseek || provider == .minimax else { return }
+        guard ProviderCredentialIdentity.account(for: provider) != nil else { return }
         let credential = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !credential.isEmpty else {
             setupStatuses[provider] = .validationFailed
@@ -193,7 +195,7 @@ final class ProviderSetupCoordinator {
     }
 
     func removeCredential(for provider: ProviderID) async {
-        guard provider == .deepseek || provider == .minimax else { return }
+        guard ProviderCredentialIdentity.account(for: provider) != nil else { return }
         let generation = nextGeneration(for: provider)
         let storeError = await credentialStore.remove(for: provider)
         guard generation == saveGenerations[provider] else { return }

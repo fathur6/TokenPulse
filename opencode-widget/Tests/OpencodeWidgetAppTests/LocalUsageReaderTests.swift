@@ -234,6 +234,18 @@ final class LocalUsageReaderTests: XCTestCase {
         XCTAssertEqual(result.observations.filter { $0.provider == .deepseek }.map(\.tokens), [15])
     }
 
+    func testKilangAPIAttributionUsesEndpointAndActualInputTokens() throws {
+        try database("hermes.db", [
+            "CREATE TABLE session_model_usage(session_id TEXT,model TEXT,billing_provider TEXT,billing_base_url TEXT,last_seen REAL,input_tokens INTEGER,cache_read_tokens INTEGER,cache_write_tokens INTEGER,output_tokens INTEGER)",
+            "INSERT INTO session_model_usage VALUES('kilang','deepseek-flash','custom','https://api.kilangapi.com/v1',\(now.timeIntervalSince1970 - 1),23237,0,0,2)",
+            "INSERT INTO session_model_usage VALUES('other','deepseek-flash','kilangapi','https://other.example/v1',\(now.timeIntervalSince1970 - 1),100,0,0,0)"
+        ])
+        let observations = reader().fetch().observations
+        XCTAssertEqual(observations.map(\.provider), [.kilangAPI])
+        XCTAssertEqual(observations.map(\.tokens), [23_237])
+        XCTAssertEqual(LocalUsageReader.provider("kilangapi"), .kilangAPI)
+    }
+
     func testHermesRowMovingBeyondCapturedNowIsUnavailableInsteadOfAFalseEmptySnapshot() throws {
         try database("hermes.db",[
             "CREATE TABLE session_model_usage(session_id TEXT,model TEXT,billing_provider TEXT,last_seen REAL,input_tokens INTEGER,cache_read_tokens INTEGER,cache_write_tokens INTEGER)",

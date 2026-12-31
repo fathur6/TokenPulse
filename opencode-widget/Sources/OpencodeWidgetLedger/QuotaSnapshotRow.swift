@@ -6,6 +6,7 @@ public struct QuotaSnapshotRow: Equatable, Sendable {
     public let openaiPercent: Double?
     public let deepseekInputTokens: Int?
     public let openAIInputTokens: Int?
+    public let kilangAPIInputTokens: Int?
     public let openAIEstimatedCostUSD: Double?
     public let fiveHourRemainingPercent: Double?
     public let fiveHourResetDate: Date?
@@ -17,6 +18,7 @@ public struct QuotaSnapshotRow: Equatable, Sendable {
         openaiPercent: Double?,
         deepseekInputTokens: Int? = nil,
         openAIInputTokens: Int? = nil,
+        kilangAPIInputTokens: Int? = nil,
         openAIEstimatedCostUSD: Double? = nil,
         fiveHourRemainingPercent: Double? = nil,
         fiveHourResetDate: Date? = nil,
@@ -27,6 +29,7 @@ public struct QuotaSnapshotRow: Equatable, Sendable {
         self.openaiPercent = openaiPercent
         self.deepseekInputTokens = deepseekInputTokens
         self.openAIInputTokens = openAIInputTokens
+        self.kilangAPIInputTokens = kilangAPIInputTokens
         self.openAIEstimatedCostUSD = openAIEstimatedCostUSD
         self.fiveHourRemainingPercent = fiveHourRemainingPercent
         self.fiveHourResetDate = fiveHourResetDate

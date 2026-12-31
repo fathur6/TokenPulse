@@ -138,6 +138,10 @@ None yet. (Linear drift resolved 2026-12-10 — see Session Continuity.)
 | 261201-cred | Settings reports the real credential source, MiniMax dual-endpoint validation, two-second launch guard — shipped v1.5.12 (20) | 2026-12-01 | Complete |
 | 261210-tok | Tokenomics panel (WCE / WTC / CQP / QWR) with USD at 500 credits = $20 — DAF-74, commit 7a386c9, unreleased | 2026-12-10 | Complete |
 | 261227-f9a | Rename the GitHub repository and macOS app to TokenPulse | 2026-12-27 | Complete |
+| 261231-vbt | Add KilangAPI quota and usage charts to TokenPulse for macOS | 2026-12-31 | Complete |
+| 261231-vlb | Integrate KilangAPI input tokens into the shared Usage graph | 2026-12-31 | Complete |
+| 261231-vqt | Merge KilangAPI into the shared Quota chart | 2026-12-31 | Complete |
+| 261231-vw9 | Connect KilangAPI chart samples and bump macOS to 1.5.21 | 2026-12-31 | Complete |
 
 ## Session Continuity
 

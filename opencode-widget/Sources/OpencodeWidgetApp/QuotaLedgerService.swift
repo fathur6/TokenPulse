@@ -243,12 +243,14 @@ final class QuotaLedgerService {
         let firstHour = endHour.addingTimeInterval(-Double(bucketCount - 1) * 3_600)
         var openAI = Array(repeating: Int64(0), count: bucketCount)
         var deepseek = Array(repeating: Int64(0), count: bucketCount)
+        var kilangAPI = Array<Int64?>(repeating: nil, count: bucketCount)
         for row in rows {
             let hour = Date(timeIntervalSince1970: floor(row.hour.timeIntervalSince1970 / 3_600) * 3_600)
             let index = Int((hour.timeIntervalSince1970 - firstHour.timeIntervalSince1970) / 3_600)
             guard (0..<bucketCount).contains(index) else { continue }
             openAI[index] = Int64(row.openAIInputTokens ?? 0)
             deepseek[index] = Int64(row.deepseekInputTokens ?? 0)
+            kilangAPI[index] = row.kilangAPIInputTokens.map(Int64.init)
         }
         return (0..<bucketCount).map { index in
             let start = max(0, index - 2)
@@ -259,6 +261,7 @@ final class QuotaLedgerService {
                 hour: Date(timeIntervalSince1970: firstHour.timeIntervalSince1970 + Double(index) * 3_600),
                 openAIInputTokens: openAI[index],
                 deepseekInputTokens: deepseek[index],
+                kilangAPIInputTokens: kilangAPI[index],
                 smoothedOpenAIInputTokens: smoothedOpenAI,
                 smoothedDeepseekInputTokens: smoothedDeepseek
             )

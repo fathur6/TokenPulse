@@ -22,18 +22,21 @@ final class ProviderDisplayPreferencesTests: XCTestCase {
     func testNewMissingMalformedAndLegacyPreferencesDefaultAllProvidersToVisible() {
         let preferences = ProviderDisplayPreferences(defaults: defaults)
 
-        XCTAssertEqual(ProviderID.allCases, [.deepseek, .minimax, .openAI])
-        XCTAssertTrue(ProviderID.allCases.allSatisfy(preferences.isCardVisible))
+        XCTAssertEqual(ProviderID.allCases, [.deepseek, .minimax, .openAI, .kilangAPI])
+        XCTAssertTrue(ProviderID.allCases.filter { $0 != .kilangAPI }.allSatisfy(preferences.isCardVisible))
+        XCTAssertFalse(preferences.isCardVisible(.kilangAPI))
 
         defaults.set("hidden", forKey: "provider-card-visible.deepseek")
         defaults.set(1, forKey: "provider-card-visible.minimax")
         defaults.set(["visible": false], forKey: "provider-card-visible.openai")
 
-        XCTAssertTrue(ProviderID.allCases.allSatisfy(preferences.isCardVisible))
+        XCTAssertTrue(ProviderID.allCases.filter { $0 != .kilangAPI }.allSatisfy(preferences.isCardVisible))
+        XCTAssertFalse(preferences.isCardVisible(.kilangAPI))
 
         defaults.set(false, forKey: "legacy-provider-cards-visible")
 
-        XCTAssertTrue(ProviderID.allCases.allSatisfy(preferences.isCardVisible))
+        XCTAssertTrue(ProviderID.allCases.filter { $0 != .kilangAPI }.allSatisfy(preferences.isCardVisible))
+        XCTAssertFalse(preferences.isCardVisible(.kilangAPI))
     }
 
     func testVisibilityPersistsIndependentlyAndSameValueWritesAreIdempotent() {

@@ -12,6 +12,8 @@ public enum ProviderCredentialIdentity {
             deepseekAccount
         case .minimax:
             minimaxAccount
+        case .kilangAPI:
+            "kilangapi-api-key"
         case .openAI:
             nil
         }

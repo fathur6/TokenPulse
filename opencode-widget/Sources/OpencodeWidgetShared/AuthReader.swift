@@ -49,7 +49,7 @@ public enum AuthReader {
             providerName = "deepseek"
         case .minimax:
             providerName = "minimax"
-        case .openAI:
+        case .openAI, .kilangAPI:
             return nil
         }
 

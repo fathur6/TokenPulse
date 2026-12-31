@@ -80,6 +80,7 @@ public final class QuotaLedger {
         let additions = [
             ("deepseek_input_tokens", "INTEGER"),
             ("openai_input_tokens", "INTEGER"),
+            ("kilangapi_input_tokens", "INTEGER"),
             ("openai_estimated_cost_usd", "REAL"),
             ("openai_five_hour_percent", "REAL"),
             ("openai_five_hour_reset_at", "REAL")
@@ -212,7 +213,7 @@ public final class QuotaLedger {
 
     public func rows(from: Date, to: Date) -> [QuotaSnapshotRow] {
         guard let db else { return [] }
-        let sql = "SELECT hour, deepseek_usd, openai_percent, deepseek_input_tokens, openai_input_tokens, openai_estimated_cost_usd, source, openai_five_hour_percent, openai_five_hour_reset_at FROM quota_snapshots WHERE hour >= ? AND hour < ? ORDER BY hour ASC"
+        let sql = "SELECT hour, deepseek_usd, openai_percent, deepseek_input_tokens, openai_input_tokens, openai_estimated_cost_usd, source, openai_five_hour_percent, openai_five_hour_reset_at, kilangapi_input_tokens FROM quota_snapshots WHERE hour >= ? AND hour < ? ORDER BY hour ASC"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
         bindText(stmt, index: 1, iso(from))
@@ -229,7 +230,8 @@ public final class QuotaLedger {
             let src = sqliteText(stmt, index: 6) ?? ""
             let fivePercent: Double? = sqlite3_column_type(stmt, 7) == SQLITE_NULL ? nil : sqlite3_column_double(stmt, 7)
             let fiveReset: Date? = sqlite3_column_type(stmt, 8) == SQLITE_NULL ? nil : Date(timeIntervalSince1970: sqlite3_column_double(stmt, 8))
-            result.append(QuotaSnapshotRow(hour: h, deepseekUSD: d, openaiPercent: p, deepseekInputTokens: dt, openAIInputTokens: ot, openAIEstimatedCostUSD: c, fiveHourRemainingPercent: fivePercent, fiveHourResetDate: fiveReset, source: src))
+            let kt: Int? = sqlite3_column_type(stmt, 9) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(stmt, 9))
+            result.append(QuotaSnapshotRow(hour: h, deepseekUSD: d, openaiPercent: p, deepseekInputTokens: dt, openAIInputTokens: ot, kilangAPIInputTokens: kt, openAIEstimatedCostUSD: c, fiveHourRemainingPercent: fivePercent, fiveHourResetDate: fiveReset, source: src))
         }
         sqlite3_finalize(stmt)
         return result
@@ -242,7 +244,7 @@ public final class QuotaLedger {
 
     public func recentSnapshots(limit: Int) -> [QuotaSnapshotRow] {
         guard let db else { return [] }
-        let sql = "SELECT hour, deepseek_usd, openai_percent, deepseek_input_tokens, openai_input_tokens, openai_estimated_cost_usd, source, openai_five_hour_percent, openai_five_hour_reset_at FROM quota_snapshots ORDER BY hour DESC LIMIT ?"
+        let sql = "SELECT hour, deepseek_usd, openai_percent, deepseek_input_tokens, openai_input_tokens, openai_estimated_cost_usd, source, openai_five_hour_percent, openai_five_hour_reset_at, kilangapi_input_tokens FROM quota_snapshots ORDER BY hour DESC LIMIT ?"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
         sqlite3_bind_int(stmt, 1, Int32(max(0, limit)))
@@ -258,7 +260,8 @@ public final class QuotaLedger {
             let src = sqliteText(stmt, index: 6) ?? ""
             let fivePercent: Double? = sqlite3_column_type(stmt, 7) == SQLITE_NULL ? nil : sqlite3_column_double(stmt, 7)
             let fiveReset: Date? = sqlite3_column_type(stmt, 8) == SQLITE_NULL ? nil : Date(timeIntervalSince1970: sqlite3_column_double(stmt, 8))
-            result.append(QuotaSnapshotRow(hour: h, deepseekUSD: d, openaiPercent: p, deepseekInputTokens: dt, openAIInputTokens: ot, openAIEstimatedCostUSD: c, fiveHourRemainingPercent: fivePercent, fiveHourResetDate: fiveReset, source: src))
+            let kt: Int? = sqlite3_column_type(stmt, 9) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(stmt, 9))
+            result.append(QuotaSnapshotRow(hour: h, deepseekUSD: d, openaiPercent: p, deepseekInputTokens: dt, openAIInputTokens: ot, kilangAPIInputTokens: kt, openAIEstimatedCostUSD: c, fiveHourRemainingPercent: fivePercent, fiveHourResetDate: fiveReset, source: src))
         }
         sqlite3_finalize(stmt)
         return result.reversed()
@@ -406,10 +409,11 @@ public final class QuotaLedger {
             managed.insert(Key(hour: sqliteText(stmt, index: 0) ?? "", provider: provider))
         }
         var existing: [Key: Int] = [:]
-        try usageRead("SELECT hour,deepseek_input_tokens,openai_input_tokens FROM quota_snapshots") { stmt in
+        try usageRead("SELECT hour,deepseek_input_tokens,openai_input_tokens,kilangapi_input_tokens FROM quota_snapshots") { stmt in
             let hour = sqliteText(stmt, index: 0) ?? ""
             if sqlite3_column_type(stmt, 1) != SQLITE_NULL { existing[Key(hour: hour, provider: .deepseek)] = Int(sqlite3_column_int64(stmt, 1)) }
             if sqlite3_column_type(stmt, 2) != SQLITE_NULL { existing[Key(hour: hour, provider: .openAI)] = Int(sqlite3_column_int64(stmt, 2)) }
+            if sqlite3_column_type(stmt, 3) != SQLITE_NULL { existing[Key(hour: hour, provider: .kilangAPI)] = Int(sqlite3_column_int64(stmt, 3)) }
         }
         for key in Set(totals.keys).union(managed) {
             let total = totals[key] ?? Total()
@@ -418,7 +422,12 @@ public final class QuotaLedger {
                 // complete total on migration, or adopt it during a failed read.
                 if preserveLegacy || old > total.tokens { continue }
             }
-            let tokenColumn = key.provider == .openAI ? "openai_input_tokens" : "deepseek_input_tokens"
+            let tokenColumn: String
+            switch key.provider {
+            case .openAI: tokenColumn = "openai_input_tokens"
+            case .deepseek: tokenColumn = "deepseek_input_tokens"
+            case .kilangAPI: tokenColumn = "kilangapi_input_tokens"
+            }
             let costColumns = key.provider == .openAI ? ",openai_estimated_cost_usd" : ""
             let costValue = key.provider == .openAI ? ",?" : ""
             let costUpdate = key.provider == .openAI ? ",openai_estimated_cost_usd=excluded.openai_estimated_cost_usd" : ""

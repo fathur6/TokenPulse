@@ -42,14 +42,18 @@ struct LocalUsageReader: Sendable {
     }
 
     static func provider(_ name: String?, baseURL: String? = nil) -> LocalUsageProvider? {
+        let host = baseURL.flatMap { URL(string: $0)?.host?.lowercased() }
+        if host == "api.kilangapi.com" { return .kilangAPI }
+
         let provider: LocalUsageProvider
         switch name?.lowercased() {
         case "openai", "openai-codex": provider = .openAI
         case "deepseek": provider = .deepseek
+        case "kilangapi", "kilang-api": return baseURL?.isEmpty == false ? nil : .kilangAPI
         default: return nil
         }
         if let baseURL, !baseURL.isEmpty {
-            guard let host = URL(string: baseURL)?.host?.lowercased() else { return nil }
+            guard let host else { return nil }
             let allowed = provider == .openAI ? ["api.openai.com", "chatgpt.com"] : ["api.deepseek.com"]
             guard allowed.contains(host) else { return nil }
         }

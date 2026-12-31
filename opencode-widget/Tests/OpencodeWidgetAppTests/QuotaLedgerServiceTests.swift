@@ -5,6 +5,30 @@ import OpencodeWidgetShared
 
 @MainActor
 final class QuotaLedgerServiceTests: XCTestCase {
+    func testKilangInputTokensPersistAndJoinTheUsageGraph() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kilang-graph-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let hour = Date(timeIntervalSince1970: 1_800_000_000)
+        let service = QuotaLedgerService(ledgerPath: dir.appendingPathComponent("quota.db").path, now: { hour })
+        let reading = LocalUsageObservation(source: .hermes, id: "kilang", provider: .kilangAPI, hour: hour, tokens: 23_237)
+        let usage = LocalUsageSnapshot(from: hour, through: hour, batches: [
+            LocalUsageBatch(source: .hermes, availability: .available, observations: [reading])
+        ])
+        let cache = WidgetCache(lastUpdated: hour)
+        service.recordRefresh(cache: cache, usage: usage)
+        service.recordRefresh(cache: cache, usage: usage)
+        let buckets = service.seededCache(from: cache).hourlyUsage
+        XCTAssertEqual(buckets.compactMap(\.kilangAPIInputTokens), [23_237])
+        let range = hour.addingTimeInterval(-3_600)...hour
+        let projection = UsageHistoryChartProjection(buckets: buckets, xDomain: range, showsKilangAPI: true)
+        XCTAssertEqual(projection.series.map(\.provider), [.openAI, .deepseek, .kilangAPI])
+        let point = try XCTUnwrap(projection.series.last?.points.first)
+        XCTAssertEqual(point.hour, hour)
+        XCTAssertEqual(point.tokens, 23_237)
+        XCTAssertEqual(projection.kilangTokens(atPlotValue: point.plotTokens), point.tokens)
+        XCTAssertFalse(UsageHistoryChartProjection(buckets: buckets, xDomain: range).hasKilangPoints)
+    }
+
     func testFiveHourOnlyRefreshPersistsAndSeedingPreservesQuotaWithoutWeeklyHistory() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("five-hour-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }

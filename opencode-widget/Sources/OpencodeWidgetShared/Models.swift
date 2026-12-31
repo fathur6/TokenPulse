@@ -148,6 +148,7 @@ public struct HourlyUsageBucket: Codable, Equatable, Sendable, Identifiable {
     public let hour: Date
     public let openAIInputTokens: Int64
     public let deepseekInputTokens: Int64
+    public let kilangAPIInputTokens: Int64?
     public let smoothedOpenAIInputTokens: Double
     public let smoothedDeepseekInputTokens: Double
 
@@ -155,12 +156,14 @@ public struct HourlyUsageBucket: Codable, Equatable, Sendable, Identifiable {
         hour: Date,
         openAIInputTokens: Int64 = 0,
         deepseekInputTokens: Int64 = 0,
+        kilangAPIInputTokens: Int64? = nil,
         smoothedOpenAIInputTokens: Double? = nil,
         smoothedDeepseekInputTokens: Double? = nil
     ) {
         self.hour = hour
         self.openAIInputTokens = openAIInputTokens
         self.deepseekInputTokens = deepseekInputTokens
+        self.kilangAPIInputTokens = kilangAPIInputTokens
         self.smoothedOpenAIInputTokens = smoothedOpenAIInputTokens ?? Double(openAIInputTokens)
         self.smoothedDeepseekInputTokens = smoothedDeepseekInputTokens ?? Double(deepseekInputTokens)
     }

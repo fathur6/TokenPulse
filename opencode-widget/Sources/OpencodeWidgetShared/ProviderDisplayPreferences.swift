@@ -5,6 +5,7 @@ public enum ProviderID: String, CaseIterable, Sendable {
     case deepseek
     case minimax
     case openAI
+    case kilangAPI
 
     fileprivate var displayPreferenceKey: String {
         switch self {
@@ -14,6 +15,8 @@ public enum ProviderID: String, CaseIterable, Sendable {
             "provider-card-visible.minimax"
         case .openAI:
             "provider-card-visible.openai"
+        case .kilangAPI:
+            "provider-monitor-enabled.kilangapi"
         }
     }
 }
@@ -46,14 +49,14 @@ public final class ProviderDisplayPreferences {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.visibility = Dictionary(uniqueKeysWithValues: ProviderID.allCases.map {
-            ($0, defaults.object(forKey: $0.displayPreferenceKey) as? Bool ?? true)
+            ($0, defaults.object(forKey: $0.displayPreferenceKey) as? Bool ?? ($0 != .kilangAPI))
         })
         self.miniMaxMode = defaults.string(forKey: Self.miniMaxModeKey)
             .flatMap(MiniMaxDisplayMode.init(rawValue:)) ?? .both
     }
 
     public func isCardVisible(_ provider: ProviderID) -> Bool {
-        visibility[provider] ?? true
+        visibility[provider] ?? (provider != .kilangAPI)
     }
 
     public func setCardVisible(_ isVisible: Bool, for provider: ProviderID) {

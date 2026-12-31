@@ -671,7 +671,7 @@ private actor FixtureCredentialStore: ProviderCredentialStore {
             deepseek.map(ProviderCredentialReadResult.value) ?? .notFound
         case .minimax:
             minimax.map(ProviderCredentialReadResult.value) ?? .notFound
-        case .openAI:
+        case .openAI, .kilangAPI:
             .notFound
         }
     }

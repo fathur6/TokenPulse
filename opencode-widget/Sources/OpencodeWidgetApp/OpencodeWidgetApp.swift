@@ -17,6 +17,7 @@ class MenuBarState {
     var openAIEstimatedCost: Double?
     var usageHistoryWarning: String?
     var availableUpdate: UpdateInfo?
+    var kilangAPI = KilangAPIMonitor.Reading()
     var hourlyUsage: [HourlyUsageBucket] = []
     var deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = []
     var openAIQuotaHistory: [OpenAIQuotaSnapshot] = []
@@ -71,8 +72,9 @@ struct OpencodeWidgetApp: App {
 }
 
 @MainActor
-private enum ProviderPresentationContext {
+enum ProviderPresentationContext {
     static let preferences = ProviderDisplayPreferences()
+    static let kilangAPIMonitor = KilangAPIMonitor()
 }
 
 @MainActor
@@ -223,14 +225,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     refreshData()
                 }
             }
+            let monitoringKilangAPI = ProviderPresentationContext.preferences.isCardVisible(.kilangAPI)
+            async let kilangAPI = monitoringKilangAPI
+                ? ProviderPresentationContext.kilangAPIMonitor.refresh() : KilangAPIMonitor.Reading()
             let cache = await DataFetcher.refreshAll()
             let usage = await Task.detached { LocalUsageReader().fetch() }.value
             QuotaLedgerService.shared.recordRefresh(cache: cache, usage: usage)
-            await QuotaLedgerService.shared.runMonthlyReportIfDue()
             let seeded = QuotaLedgerService.shared.seededCache(from: cache)
             DataStore.save(cache: seeded)
             updateMenuState(with: seeded)
             updateStatusIcon()
+            let kilangReading = await kilangAPI
+            if !refreshQueued {
+                MenuBarState.shared.kilangAPI = kilangReading
+            }
+            await QuotaLedgerService.shared.runMonthlyReportIfDue()
             await UpdateService.shared.publishAvailability()
             panels?.relayout()
         }
@@ -405,8 +414,10 @@ struct MenuContent: View {
     }
 
     var body: some View {
-        let historyCount = menuState.hourlyUsage.count
-        let newestHour = menuState.hourlyUsage.last?.hour ?? Date()
+        let kilangSamples = preferences.isCardVisible(.kilangAPI) ? menuState.kilangAPI.history : []
+        let newestHour = [menuState.hourlyUsage.last?.hour, kilangSamples.last?.hour].compactMap { $0 }.max() ?? Date()
+        let oldestHour = [menuState.hourlyUsage.first?.hour, kilangSamples.first?.hour].compactMap { $0 }.min() ?? newestHour
+        let historyCount = Int(newestHour.timeIntervalSince(oldestHour) / 3_600) + 1
         let chartRange = ChartWindow.range(endingAt: newestHour, offsetHours: chartOffsetHours)
         let usageBuckets = menuState.hourlyUsage.filter { chartRange.contains($0.hour) }
         let balanceSnapshots = menuState.deepseekBalanceHistory.filter { chartRange.contains($0.hour) }
@@ -429,6 +440,12 @@ struct MenuContent: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
+            }
+
+            if visibleCards.contains(.kilangAPI) {
+                kilangAPICard
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
             }
 
             if visibleCards.contains(.openAI) {
@@ -498,7 +515,8 @@ struct MenuContent: View {
             .padding(.top, 8)
 
             Button(action: onOpenCharts) {
-                UsageHistoryChart(buckets: usageBuckets, xDomain: chartRange, showsExpandHint: true)
+                UsageHistoryChart(buckets: usageBuckets, xDomain: chartRange, showsExpandHint: true,
+                                  showsKilangAPI: visibleCards.contains(.kilangAPI))
             }
             .buttonStyle(.plain)
             .contentShape(Rectangle())
@@ -539,7 +557,8 @@ struct MenuContent: View {
                     openAISnapshots: openAISnapshots,
                     hourlyUsage: usageBuckets,
                     xDomain: chartRange,
-                    showsExpandHint: true
+                    showsExpandHint: true,
+                    kilangSamples: kilangSamples
                 )
             }
             .buttonStyle(.plain)
@@ -568,8 +587,8 @@ struct MenuContent: View {
             .padding(.bottom, 6)
         }
         .frame(width: DashboardPanelLayout.dashboardWidth)
-        .onChange(of: menuState.hourlyUsage) { _, history in
-            chartOffsetHours = min(chartOffsetHours, ChartWindow.maximumOffset(for: history.count))
+        .onChange(of: historyCount) { _, count in
+            chartOffsetHours = min(chartOffsetHours, ChartWindow.maximumOffset(for: count))
         }
     }
 
@@ -595,6 +614,42 @@ struct MenuContent: View {
     }
 
     private static let usdToMYR: Double = 4.5
+
+    private var kilangAPICard: some View {
+        let reading = menuState.kilangAPI
+        let currency = FloatingPointFormatStyle<Double>.Currency(code: "MYR", locale: Locale(identifier: "ms_MY"))
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("KilangAPI").font(.caption).foregroundStyle(.secondary)
+            if let sample = reading.history.last {
+                Text(KilangAPIQuota.ringgit(sample.effectiveCredits).formatted(currency) + " available")
+                    .font(.headline).monospacedDigit()
+                let spend = KilangAPIQuota.ringgit(sample.creditsUsed).formatted(currency)
+                if let cap = reading.quota?.creditCap {
+                    Text("Key spend \(spend) / \(KilangAPIQuota.ringgit(cap).formatted(currency))")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Key spend \(spend)").font(.caption).foregroundStyle(.secondary)
+                }
+                if let quota = reading.quota {
+                    ForEach(quota.expiries) { expiry in
+                        Text("\(expiry.label) expires \(expiry.date.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if !reading.status.isEmpty {
+                Text(reading.status).font(.caption).foregroundStyle(.secondary)
+                if let sample = reading.history.last {
+                    Text("Last checked \(sample.observedAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(Color.primary.opacity(0.06))
+        .cornerRadius(6)
+    }
 
     private func miniMaxCard(action: @escaping () -> Void) -> some View {
         let rows = Self.miniMaxRows(

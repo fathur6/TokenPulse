@@ -41,6 +41,7 @@ struct UsageHistoryFetcher: Sendable {
         let firstHour = endHour - Double(bucketCount - 1) * 3_600
         var openAI = Array(repeating: Int64(0), count: bucketCount)
         var deepseek = Array(repeating: Int64(0), count: bucketCount)
+        var kilangAPI = Array<Int64?>(repeating: nil, count: bucketCount)
         for event in events where event.timestamp <= now && event.inputTokens >= 0 {
             let eventHour = floor(event.timestamp.timeIntervalSince1970 / 3_600) * 3_600
             let index = Int((eventHour - firstHour) / 3_600)
@@ -48,6 +49,7 @@ struct UsageHistoryFetcher: Sendable {
             switch event.provider {
             case .openAI: openAI[index] += event.inputTokens
             case .deepseek: deepseek[index] += event.inputTokens
+            case .kilangAPI: kilangAPI[index] = (kilangAPI[index] ?? 0) + event.inputTokens
             }
         }
         return (0..<bucketCount).map { index in
@@ -55,6 +57,7 @@ struct UsageHistoryFetcher: Sendable {
             let count = Double(index - start + 1)
             return HourlyUsageBucket(hour: Date(timeIntervalSince1970: firstHour + Double(index) * 3_600),
                 openAIInputTokens: openAI[index], deepseekInputTokens: deepseek[index],
+                kilangAPIInputTokens: kilangAPI[index],
                 smoothedOpenAIInputTokens: openAI[start...index].reduce(0.0) { $0 + Double($1) } / count,
                 smoothedDeepseekInputTokens: deepseek[start...index].reduce(0.0) { $0 + Double($1) } / count)
         }

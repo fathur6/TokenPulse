@@ -97,7 +97,7 @@ enum ChartDetailTooltipFormat {
 }
 
 enum ChartDetailTooltip {
-    static func usage(hour: Date, bucket: HourlyUsageBucket?) -> ChartDetailTooltipContent? {
+    static func usage(hour: Date, bucket: HourlyUsageBucket?, showsKilangAPI: Bool = false) -> ChartDetailTooltipContent? {
         guard let bucket else { return nil }
         return ChartDetailTooltipContent(
             title: ChartDetailTooltipFormat.dateText(hour),
@@ -110,7 +110,9 @@ enum ChartDetailTooltip {
                     label: "OpenAI",
                     value: ChartDetailTooltipFormat.tokenText(Double(bucket.openAIInputTokens))
                 )
-            ]
+            ] + (showsKilangAPI ? bucket.kilangAPIInputTokens.map {
+                [ChartDetailTooltipRow(label: "KilangAPI", value: ChartDetailTooltipFormat.tokenText(Double($0)))]
+            } ?? [] : [])
         )
     }
 
@@ -118,10 +120,11 @@ enum ChartDetailTooltip {
         hour: Date,
         deepseek: DeepSeekBalanceSnapshot?,
         openAI: OpenAIQuotaSnapshot?,
-        consumption: HourlyUsageBucket?
+        consumption: HourlyUsageBucket?,
+        kilangAPI: KilangAPISample? = nil
     ) -> ChartDetailTooltipContent {
         let missing = "—"
-        let rows = [
+        var rows = [
             ChartDetailTooltipRow(
                 label: "DeepSeek",
                 value: deepseek.map {
@@ -143,6 +146,10 @@ enum ChartDetailTooltip {
                 } ?? missing
             )
         ]
+        if let kilangAPI {
+            rows.insert(ChartDetailTooltipRow(label: "KilangAPI",
+                value: ChartDetailTooltipFormat.usdText(KilangAPIQuota.ringgit(kilangAPI.effectiveCredits))), at: 1)
+        }
         return ChartDetailTooltipContent(title: ChartDetailTooltipFormat.dateText(hour), rows: rows)
     }
 }
@@ -326,10 +333,11 @@ struct ChartDetailView: View {
                 Spacer(minLength: 8)
                 legend(name: "DeepSeek", color: .blue)
                 legend(name: "OpenAI", color: .green)
+                if !kilangSamples.isEmpty { legend(name: "KilangAPI", color: .orange) }
                 legend(name: "Consumption", color: .gray)
             }
 
-            if menuState.deepseekBalanceHistory.isEmpty && menuState.openAIQuotaHistory.isEmpty {
+            if menuState.deepseekBalanceHistory.isEmpty && menuState.openAIQuotaHistory.isEmpty && kilangSamples.isEmpty {
                 Text("Unavailable")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -353,10 +361,17 @@ struct ChartDetailView: View {
                 Spacer(minLength: 8)
                 legend(name: "DeepSeek", color: .blue)
                 legend(name: "OpenAI", color: .green)
+                if showsKilangAPI { legend(name: "KilangAPI", color: .orange) }
             }
 
             usageChart
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showsKilangAPI && !menuState.hourlyUsage.contains(where: {
+                visible.contains($0.hour) && $0.kilangAPIInputTokens != nil
+            }) {
+                Text("No KilangAPI tokens recorded in this period")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -375,10 +390,19 @@ struct ChartDetailView: View {
 
     // MARK: Data
 
+    private var showsKilangAPI: Bool {
+        ProviderPresentationContext.preferences.isCardVisible(.kilangAPI)
+    }
+
+    private var kilangSamples: [KilangAPISample] {
+        showsKilangAPI ? menuState.kilangAPI.history : []
+    }
+
     private var isEmpty: Bool {
         menuState.hourlyUsage.isEmpty
             && menuState.deepseekBalanceHistory.isEmpty
             && menuState.openAIQuotaHistory.isEmpty
+            && kilangSamples.isEmpty
     }
 
     private var fullDomain: ClosedRange<Date> {
@@ -386,6 +410,7 @@ struct ChartDetailView: View {
             for: menuState.deepseekBalanceHistory.map(\.hour)
                 + menuState.openAIQuotaHistory.map(\.hour)
                 + menuState.hourlyUsage.map(\.hour)
+                + kilangSamples.map(\.hour)
         )
     }
 
@@ -441,7 +466,8 @@ struct ChartDetailView: View {
 
     private var usageChart: some View {
         let buckets = menuState.hourlyUsage
-        let projection = UsageHistoryChartProjection(buckets: buckets, xDomain: visible)
+        let projection = UsageHistoryChartProjection(buckets: buckets.filter { visible.contains($0.hour) },
+                                                     xDomain: visible, showsKilangAPI: showsKilangAPI)
         let hoveredBucket = hoveredUsage.flatMap {
             ChartDetailLookup.nearestItem(to: $0.hour, in: buckets, hour: \.hour)
         }
@@ -449,14 +475,18 @@ struct ChartDetailView: View {
         return Chart {
             ForEach(projection.series, id: \.provider) { series in
                 ForEach(series.points) { point in
-                    LineMark(
-                        x: .value("Hour", point.hour),
-                        y: .value("Input tokens", point.plotTokens),
-                        series: .value("Provider", series.provider.rawValue)
-                    )
-                    .foregroundStyle(by: .value("Provider", series.provider.rawValue))
-                    .interpolationMethod(.linear)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    if series.provider == .kilangAPI {
+                        KilangUsageMark(point: point, connectsSamples: series.points.count > 1)
+                    } else {
+                        LineMark(
+                            x: .value("Hour", point.hour),
+                            y: .value("Input tokens", point.plotTokens),
+                            series: .value("Provider", series.provider.rawValue)
+                        )
+                        .foregroundStyle(by: .value("Provider", series.provider.rawValue))
+                        .interpolationMethod(.linear)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    }
                 }
             }
 
@@ -486,7 +516,8 @@ struct ChartDetailView: View {
         }
         .chartForegroundStyleScale([
             UsageChartProvider.deepseek.rawValue: Color.blue,
-            UsageChartProvider.openAI.rawValue: Color.green
+            UsageChartProvider.openAI.rawValue: Color.green,
+            UsageChartProvider.kilangAPI.rawValue: Color.orange
         ])
         .chartLegend(.hidden)
         .chartXScale(domain: visible)
@@ -520,16 +551,11 @@ struct ChartDetailView: View {
                     }
                 }
             }
-            if projection.showsOpenAIScale {
+            if projection.showsOpenAIScale || projection.hasKilangPoints {
                 AxisMarks(position: .trailing, values: projection.axisTicks) { value in
                     AxisValueLabel {
                         if let plot = value.as(Double.self) {
-                            Text(
-                                projection.openAITokens(atPlotValue: plot)
-                                    .formatted(.number.notation(.compactName).precision(.fractionLength(0)))
-                            )
-                            .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(Color.green)
+                            UsageTrailingAxisLabel(projection: projection, plot: plot, size: 10)
                         }
                     }
                 }
@@ -544,7 +570,8 @@ struct ChartDetailView: View {
                 tooltip: { hour in
                     ChartDetailTooltip.usage(
                         hour: hour,
-                        bucket: ChartDetailLookup.nearestItem(to: hour, in: buckets, hour: \.hour)
+                        bucket: ChartDetailLookup.nearestItem(to: hour, in: buckets, hour: \.hour),
+                        showsKilangAPI: showsKilangAPI
                     )
                 }
             )
@@ -561,10 +588,11 @@ struct ChartDetailView: View {
             deepseekSnapshots: deepseekSnapshots,
             openAISnapshots: openAISnapshots,
             hourlyUsage: buckets,
+            kilangSamples: kilangSamples,
             xDomain: visible
         )
         let hours = Array(Set(
-            deepseekSnapshots.map(\.hour) + openAISnapshots.map(\.hour) + buckets.map(\.hour)
+            deepseekSnapshots.map(\.hour) + openAISnapshots.map(\.hour) + buckets.map(\.hour) + projection.kilangPoints.map(\.hour)
         )).sorted()
         let hoveredHour = hoveredQuota.flatMap { ChartDetailLookup.nearestHour(to: $0.hour, in: hours) }
 
@@ -604,7 +632,14 @@ struct ChartDetailView: View {
                 .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
 
+            KilangQuotaMarks(points: projection.kilangPoints)
+
             if let hoveredHour {
+                if let kilang = projection.kilangPoints.first(where: { $0.hour == hoveredHour }) {
+                    PointMark(x: .value("Hour", kilang.hour), y: .value("KilangAPI remaining", kilang.y))
+                        .foregroundStyle(Color.orange)
+                        .symbolSize(70)
+                }
                 RuleMark(x: .value("Hour", hoveredHour))
                     .foregroundStyle(Color.secondary.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -637,7 +672,8 @@ struct ChartDetailView: View {
         }
         .chartForegroundStyleScale([
             "DeepSeek": Color.blue,
-            "OpenAI": Color.green
+            "OpenAI": Color.green,
+            "KilangAPI": Color.orange
         ])
         .chartLegend(.hidden)
         .chartXScale(domain: visible)
@@ -660,7 +696,7 @@ struct ChartDetailView: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
+            AxisMarks(position: .leading, values: projection.balanceAxisTicks) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(.secondary.opacity(0.15))
                 AxisValueLabel {
@@ -682,7 +718,8 @@ struct ChartDetailView: View {
                         hour: hour,
                         deepseek: ChartDetailLookup.nearestItem(to: hour, in: deepseekSnapshots, hour: \.hour),
                         openAI: ChartDetailLookup.nearestItem(to: hour, in: openAISnapshots, hour: \.hour),
-                        consumption: ChartDetailLookup.nearestItem(to: hour, in: buckets, hour: \.hour)
+                        consumption: ChartDetailLookup.nearestItem(to: hour, in: buckets, hour: \.hour),
+                        kilangAPI: kilangSamples.first { $0.hour == hour }
                     )
                 }
             )

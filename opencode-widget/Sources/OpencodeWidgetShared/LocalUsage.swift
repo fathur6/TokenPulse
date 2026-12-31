@@ -1,6 +1,6 @@
 import Foundation
 
-public enum LocalUsageProvider: String, Sendable { case openAI, deepseek }
+public enum LocalUsageProvider: String, Sendable { case openAI, deepseek, kilangAPI }
 public enum LocalUsageSource: String, CaseIterable, Sendable { case openCode, codex, hermes }
 public enum LocalUsageAvailability: Sendable { case available, missing, failed }
 

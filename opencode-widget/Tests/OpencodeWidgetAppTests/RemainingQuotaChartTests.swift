@@ -3,6 +3,28 @@ import XCTest
 @testable import OpencodeWidgetShared
 
 final class RemainingQuotaChartTests: XCTestCase {
+    func testKilangRinggitAndDeepSeekDollarsShareNominalHeight() throws {
+        let hour = Date(timeIntervalSince1970: 1_800_000_000)
+        let deepseek = DeepSeekBalanceSnapshot(hour: hour, remainingRM: 10 * DeepSeekBalanceHistory.usdToMYR)
+        let kilang = KilangAPISample(observedAt: hour, creditsUsed: 0, effectiveCredits: 100_000)
+        let larger = KilangAPISample(observedAt: hour.addingTimeInterval(3_600), creditsUsed: 0, effectiveCredits: 250_000)
+        let projection = RemainingQuotaChartProjection(
+            deepseekSnapshots: [deepseek], openAISnapshots: [], kilangSamples: [kilang, larger],
+            xDomain: hour...larger.hour
+        )
+        let deepseekPoint = try XCTUnwrap(projection.deepseekPoints.first)
+        let first = try XCTUnwrap(projection.kilangPoints.first)
+        let last = try XCTUnwrap(projection.kilangPoints.last)
+        XCTAssertEqual(deepseekPoint.y, first.y, accuracy: 0.000_001)
+        XCTAssertEqual(first.y * projection.usdAxisMax, 10, accuracy: 0.000_001)
+        XCTAssertEqual(last.y * projection.usdAxisMax, 25, accuracy: 0.000_001)
+        XCTAssertTrue(projection.plotYDomain.contains(last.y))
+        XCTAssertTrue(projection.balanceAxisTicks.contains { abs($0 - first.y) < 0.000_001 })
+        let tooltip = ChartDetailTooltip.quota(hour: hour, deepseek: deepseek, openAI: nil, consumption: nil, kilangAPI: kilang)
+        XCTAssertEqual(tooltip.rows.first { $0.label == "KilangAPI" }?.value,
+                       tooltip.rows.first { $0.label == "DeepSeek" }?.value)
+    }
+
     func testChartAcceptsHourlyUsageForBackgroundConsumption() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let chart = RemainingQuotaChart(

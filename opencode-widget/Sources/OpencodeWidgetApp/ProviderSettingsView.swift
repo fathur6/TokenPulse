@@ -57,7 +57,7 @@ struct ProviderSettingsView: View {
 
                 ForEach(ProviderID.allCases, id: \.self) { provider in
                     providerRow(provider)
-                    if provider != .openAI {
+                    if provider != ProviderID.allCases.last {
                         Divider()
                     }
                 }
@@ -85,10 +85,10 @@ struct ProviderSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Toggle("Show card", isOn: visibilityBinding(for: provider))
+                Toggle(provider == .kilangAPI ? "Monitor KilangAPI" : "Show card", isOn: visibilityBinding(for: provider))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .accessibilityLabel("Show \(title(for: provider)) card")
+                    .accessibilityLabel(provider == .kilangAPI ? "Monitor KilangAPI" : "Show \(title(for: provider)) card")
             }
 
             if provider == .minimax {
@@ -96,7 +96,12 @@ struct ProviderSettingsView: View {
             }
 
             switch provider {
-            case .deepseek, .minimax:
+            case .deepseek, .minimax, .kilangAPI:
+                if provider == .kilangAPI {
+                    Text("Enable monitoring to show this key’s spend and available credits in the menu and charts.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 HStack(spacing: 8) {
                     Button(expandedProviders.contains(provider) ? "Hide setup" : "Configure") {
                         toggleSetup(for: provider)
@@ -129,6 +134,9 @@ struct ProviderSettingsView: View {
                                     guard coordinator.status(for: provider) == .saved else { return }
                                     // Never keep a stored secret visible in the field.
                                     candidateKeys[provider] = ""
+                                    if provider == .kilangAPI {
+                                        preferences.setCardVisible(true, for: .kilangAPI)
+                                    }
                                     onCredentialsChanged()
                                 }
                             } label: {
@@ -270,7 +278,10 @@ struct ProviderSettingsView: View {
     private func visibilityBinding(for provider: ProviderID) -> Binding<Bool> {
         Binding(
             get: { preferences.isCardVisible(provider) },
-            set: { preferences.setCardVisible($0, for: provider) }
+            set: {
+                preferences.setCardVisible($0, for: provider)
+                if provider == .kilangAPI { onCredentialsChanged() }
+            }
         )
     }
 
@@ -295,6 +306,7 @@ struct ProviderSettingsView: View {
         case .deepseek: "DeepSeek"
         case .minimax: "MiniMax"
         case .openAI: "OpenAI"
+        case .kilangAPI: "KilangAPI"
         }
     }
 
