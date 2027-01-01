@@ -632,8 +632,10 @@ struct MenuContent: View {
                 }
                 if let quota = reading.quota {
                     ForEach(quota.expiries) { expiry in
-                        Text("\(expiry.label) expires \(expiry.date.formatted(date: .abbreviated, time: .shortened))")
+                        let title = expiry.label == "Bonus credit" ? "Bonus expire" : "Expire"
+                        Text("\(title) \(expiry.date.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption2).foregroundStyle(.secondary)
+                            .help("\(expiry.label) expires \(expiry.date.formatted(date: .abbreviated, time: .shortened))")
                     }
                 }
             }

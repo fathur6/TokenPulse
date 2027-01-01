@@ -1,8 +1,8 @@
 {
-  "latest": "1.5.22",
-  "build": 30,
-  "url": "https://github.com/fathur6/TokenPulse/releases/tag/v1.5.22",
-  "notes": "KilangAPI monitoring for macOS, with prepaid credit and spend in Settings and orange series in the Quota and Usage charts.",
+  "latest": "1.5.23",
+  "build": 31,
+  "url": "https://github.com/fathur6/TokenPulse/releases/tag/v1.5.23",
+  "notes": "The KilangAPI card shows a shorter date-only expiry label. Hover for the full timestamp.",
   "windows": {
     "latest": "1.5.21",
     "build": 29,
