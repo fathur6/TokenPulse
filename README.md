@@ -12,6 +12,15 @@ For macOS upgrades from earlier builds, quit the old widget, place
 from Applications. If you set up the optional LaunchAgent, run
 `opencode-widget/install-launch-agent.sh` again to refresh the login path.
 
+## KilangAPI Setup for Hermes — workshop pilot
+
+[Download the v0.1.0 pilot](https://github.com/fathur6/TokenPulse/releases/tag/kilangapi-hermes-setup-v0.1.0)
+for macOS or Windows, or get the wizard source from the same release. This
+standalone wizard sets KilangAPI as the default provider on a fresh local Hermes
+Agent installation using your own KilangAPI Secret Key. It does not install or
+update TokenPulse. These pilot builds are unsigned; see the release notes for
+setup steps and test status.
+
 ## Screenshots
 
 ### macOS — KilangAPI on the Quota and Usage charts
