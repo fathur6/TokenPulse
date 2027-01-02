@@ -23,15 +23,56 @@ setup steps and test status.
 
 ## Screenshots
 
-### macOS — KilangAPI on the Quota and Usage charts
+### macOS — Quota and Usage
 
-![TokenPulse macOS charts showing KilangAPI in orange alongside DeepSeek and OpenAI](docs/images/macos-kilangapi-charts.png)
+![TokenPulse 1.5.23 with expanded Quota and Usage charts and the menu bar panel](docs/images/macos-kilangapi-charts.png)
 
-*Rendered in TokenPulse with example data.*
+*Actual TokenPulse v1.5.23 readings. KilangAPI appears in orange alongside DeepSeek and OpenAI.*
 
-### KilangAPI buyer catalog
+<details>
+<summary>macOS menu bar, Tokenomics and provider settings</summary>
 
-[![Model cards in the KilangAPI buyer catalog](docs/images/kilangapi-catalog.png)](https://api.kilangapi.com/catalog)
+#### Menu bar
+
+![TokenPulse menu bar with provider balances, KilangAPI expiry and compact charts](docs/images/macos-menu-bar.png)
+
+#### Tokenomics
+
+![macOS Tokenomics tab with weekly credit estimates, quota ratio and usage by source](docs/images/macos-tokenomics.png)
+
+#### Provider settings
+
+![TokenPulse provider settings with KilangAPI monitoring enabled](docs/images/macos-provider-settings.png)
+
+</details>
+
+<details>
+<summary>KilangAPI website, buyer dashboard, catalog and model status</summary>
+
+These captures show KilangAPI’s own site and dashboard. The status, prices,
+balances and activity reflect the time of capture.
+
+#### Homepage
+
+[![KilangAPI homepage showing the gateway and platform activity](docs/images/kilangapi-homepage.png)](https://kilangapi.com/)
+
+#### Gateway request path
+
+![KilangAPI website showing request routing and prepaid credit features](docs/images/kilangapi-request-path.png)
+
+#### Buyer overview
+
+[![KilangAPI buyer dashboard showing prepaid credits, recent usage and request feed](docs/images/kilangapi-buyer-overview.png)](https://api.kilangapi.com/dashboard)
+
+#### Model catalog
+
+[![KilangAPI model catalog with filters, cost estimator and model cards](docs/images/kilangapi-catalog.png)](https://api.kilangapi.com/catalog)
+
+#### Model status
+
+![KilangAPI model status table with uptime, latency and hourly health](docs/images/kilangapi-model-status.png)
+
+</details>
 
 ### Windows — Tokenomics
 
@@ -113,40 +154,7 @@ Both apps check `version.json` once a day and show a dismissable
 - Click-to-expand charts: pressing either chart opens a floating window at 70% of the screen with Quota on the left and Usage on the right. Hovering a line marks the point and shows its values; hovering a consumption bar highlights it and reports its token count.
 - Month-end report: on the last calendar day of each month, a summary plus the month's snapshot data is emailed and archived locally. The recipient is configured in **Settings → Monthly report**; no email is sent until a valid address is entered.
 
-## Example
-
-### DeepSeek + MiniMax
-
-The original version keeps both providers visible in a compact menu-bar panel. Each card shows the provider balance and status at a glance, while the Refresh and Quit actions remain available below the cards.
-
-![DeepSeek and MiniMax macOS menu bar widget](https://i.postimg.cc/ncKXx3fs/widget.png)
-
-*Example of the DeepSeek + MiniMax widget layout.*
-
-### DeepSeek + MiniMax + ChatGPT Plus
-
-The expanded version adds a ChatGPT Plus quota card below the DeepSeek and MiniMax balances. It shows the remaining subscription percentage and the next quota reset date in the same compact menu-bar panel.
-
-![DeepSeek, MiniMax, and ChatGPT Plus macOS menu bar widget](https://i.postimg.cc/76TLWVN8/Screenshot-2026-07-16-at-9-34-59-PM.png)
-
-*Example of the DeepSeek + MiniMax + ChatGPT Plus widget layout.*
-
-### Latest Iteration: Usage + Remaining Quota Charts
-
-The current widget adds two navigable charts below the balance cards.
-
-The **Input usage** chart is a 168-hour smoothed input-token chart showing
-OpenAI in green and DeepSeek in blue, with calendar dates and month labels on
-the x-axis.
-
-The **Quota** chart plots the DeepSeek balance in USD (blue, left axis) and
-the OpenAI remaining percent (green, right axis) on a shared 168-hour window.
-Local hourly snapshots are retained for up to 30 days, and the left/right
-controls move both charts together by one day.
-
-![OpenCode widget with usage and remaining quota charts](https://i.postimg.cc/JhBRcjhx/Opencode-Widget-Quota-Usage.png)
-
-*Latest iteration with OpenAI quota, provider balances, the two-line usage chart, and the dual-axis remaining quota chart.*
+## Release highlights
 
 ### v1.3.0: 5-Hour + Weekly OpenAI Quota
 
