@@ -21,66 +21,77 @@ Agent installation using your own KilangAPI Secret Key. It does not install or
 update TokenPulse. These pilot builds are unsigned; see the release notes for
 setup steps and test status.
 
-## Screenshots
+## TokenPulse screenshots
+
+These captures show TokenPulse running with real account and usage data. Balances, quota and usage figures reflect the time of capture.
 
 ### macOS — Quota and Usage
 
-![TokenPulse 1.5.23 with expanded Quota and Usage charts and the menu bar panel](docs/images/macos-kilangapi-charts.png)
+![TokenPulse v1.5.23 with expanded Quota and Usage charts beside the menu bar panel](docs/images/macos-kilangapi-charts.png)
 
-*Actual TokenPulse v1.5.23 readings. KilangAPI appears in orange alongside DeepSeek and OpenAI.*
+*The expanded dashboard compares DeepSeek, OpenAI and KilangAPI over the same time window. The orange series shows KilangAPI available credit on the Quota chart and locally recorded input tokens on the Usage chart.*
 
-<details>
-<summary>macOS menu bar, Tokenomics and provider settings</summary>
+### macOS — Menu bar
 
-#### Menu bar
+![TokenPulse menu bar panel with provider balances, KilangAPI expiry dates and compact charts](docs/images/macos-menu-bar.png)
 
-![TokenPulse menu bar with provider balances, KilangAPI expiry and compact charts](docs/images/macos-menu-bar.png)
+*The menu bar panel brings provider balances and OpenAI quota into one view. The KilangAPI card shows available credit in MYR, cumulative spend for the configured key, and separate expiry dates when paid and bonus credit are reported.*
 
-#### Tokenomics
+### macOS — Tokenomics
 
-![macOS Tokenomics tab with weekly credit estimates, quota ratio and usage by source](docs/images/macos-tokenomics.png)
+![TokenPulse Tokenomics tab with quota estimates and weekly usage by source](docs/images/macos-tokenomics.png)
 
-#### Provider settings
+*The Tokenomics tab combines local token telemetry with quota measurements and modelled credit estimates. The labels distinguish measured figures from estimates, and the weekly usage breakdown shows which supported client contributed the records.*
 
-![TokenPulse provider settings with KilangAPI monitoring enabled](docs/images/macos-provider-settings.png)
+### macOS — Provider settings
 
-</details>
+![TokenPulse provider settings with KilangAPI monitoring configured and enabled](docs/images/macos-provider-settings.png)
 
-<details>
-<summary>KilangAPI website, buyer dashboard, catalog and model status</summary>
-
-These captures show KilangAPI’s own site and dashboard. The status, prices,
-balances and activity reflect the time of capture.
-
-#### Homepage
-
-[![KilangAPI homepage showing the gateway and platform activity](docs/images/kilangapi-homepage.png)](https://kilangapi.com/)
-
-#### Gateway request path
-
-![KilangAPI website showing request routing and prepaid credit features](docs/images/kilangapi-request-path.png)
-
-#### Buyer overview
-
-[![KilangAPI buyer dashboard showing prepaid credits, recent usage and request feed](docs/images/kilangapi-buyer-overview.png)](https://api.kilangapi.com/dashboard)
-
-#### Model catalog
-
-[![KilangAPI model catalog with filters, cost estimator and model cards](docs/images/kilangapi-catalog.png)](https://api.kilangapi.com/catalog)
-
-#### Model status
-
-![KilangAPI model status table with uptime, latency and hourly health](docs/images/kilangapi-model-status.png)
-
-</details>
+*Provider settings control which cards appear and how each provider is connected. The KilangAPI switch enables monitoring, and Configure opens the API key setup.*
 
 ### Windows — Tokenomics
 
 ![Windows tray panel showing the Tokenomics tab](docs/images/windows-tokenomics.png)
 
-*Live readings from a real account: weekly credit equivalent, token capacity,
-credit-to-quota parity and the measured quota-window ratio, with the month-end
-report and update rows underneath.*
+*The Windows tray shows weekly credit and token estimates, the measured quota-window ratio, and access to the month-end report and update controls.*
+
+## Recommended provider — KilangAPI
+
+TokenPulse recommends [KilangAPI](https://kilangapi.com/) for AI-agent developers who want to try multiple models through one gateway and manage prepaid spending in Malaysian Ringgit. The buyer dashboard makes it easy to review credit and request activity, and per-key spend caps help you manage separate tools or projects.
+
+[Visit KilangAPI](https://kilangapi.com/) · [Browse the model catalog](https://api.kilangapi.com/catalog) · [Read the quota guide](https://kilangapi.com/guides/coding-tools/#quota)
+
+The screenshots below are from KilangAPI. Prices, balances, activity and model health reflect the time of capture.
+
+### KilangAPI — Homepage
+
+[![KilangAPI homepage with the gateway overview and recent platform activity](docs/images/kilangapi-homepage.png)](https://kilangapi.com/)
+
+*The homepage introduces the MYR prepaid gateway and shows aggregate platform activity, including recent request status and token counts.*
+
+### KilangAPI — How requests are routed
+
+![KilangAPI diagram showing a client request routed through the gateway to an upstream model](docs/images/kilangapi-request-path.png)
+
+*The request-path diagram shows how a call travels from the client through KilangAPI to an upstream model. The gateway routes the request, meters usage and streams the response back to the client.*
+
+### KilangAPI — Buyer dashboard
+
+[![KilangAPI buyer dashboard showing prepaid credits, seven-day usage and recent requests](docs/images/kilangapi-buyer-overview.png)](https://api.kilangapi.com/dashboard)
+
+*The buyer dashboard shows the prepaid wallet balance, a seven-day usage summary and a request feed across keys. Each visible request lists the model, token counts, credits charged and response status.*
+
+### KilangAPI — Model catalog and cost estimator
+
+[![KilangAPI model catalog with filters, a cost estimator and per-model rates](docs/images/kilangapi-catalog.png)](https://api.kilangapi.com/catalog)
+
+*The catalog lists model availability and rates for input, cached input and output tokens. The cost estimator lets you compare models using the token counts and request volume of your workload.*
+
+### KilangAPI — Model status
+
+![KilangAPI model status table with hourly health, uptime and response latency](docs/images/kilangapi-model-status.png)
+
+*The model status table shows recent health by model, including hourly results, uptime, time to first token and request volume. It provides a reference when investigating slow responses or failed requests.*
 
 ## What it does
 
